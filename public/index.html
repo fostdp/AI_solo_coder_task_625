@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>晶圆化学机械抛光平坦化模拟</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      color: #e8e8e8;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 28px;
+      background: linear-gradient(90deg, #00d4ff, #0099ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 30px rgba(0, 212, 255, 0.3);
+    }
+
+    .main-layout {
+      display: grid;
+      grid-template-columns: 1fr 350px;
+      gap: 20px;
+    }
+
+    .canvas-section {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      padding: 20px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .canvas-container {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      background: #0a0a1a;
+      border-radius: 12px;
+      padding: 15px;
+      border: 1px solid rgba(0, 212, 255, 0.2);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 8px;
+      background: radial-gradient(circle, #1a1a2e 0%, #0d0d1a 100%);
+    }
+
+    .canvas-title {
+      font-size: 14px;
+      color: #00d4ff;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    @media (min-width: 800px) {
+      .stats-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .stat-card {
+      background: linear-gradient(135deg, rgba(0, 212, 255, 0.1) 0%, rgba(0, 153, 255, 0.05) 100%);
+      border-radius: 10px;
+      padding: 15px;
+      text-align: center;
+      border: 1px solid rgba(0, 212, 255, 0.2);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: #888;
+      margin-bottom: 5px;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: bold;
+      color: #00d4ff;
+    }
+
+    .control-panel {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      padding: 20px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      height: fit-content;
+    }
+
+    .control-group {
+      margin-bottom: 20px;
+    }
+
+    .control-group h3 {
+      font-size: 16px;
+      color: #00d4ff;
+      margin-bottom: 15px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(0, 212, 255, 0.3);
+    }
+
+    .slider-group {
+      margin-bottom: 15px;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      font-size: 14px;
+      color: #ccc;
+    }
+
+    .slider-value {
+      color: #00d4ff;
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.1);
+      outline: none;
+      -webkit-appearance: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #00d4ff, #0099ff);
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px 0;
+    }
+
+    button {
+      flex: 1;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00d4ff, #0099ff);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: #00d4ff;
+      border: 1px solid rgba(0, 212, 255, 0.3);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(0, 212, 255, 0.1);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #ff4757, #ff3838);
+      color: #fff;
+    }
+
+    .btn-danger:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(255, 71, 87, 0.4);
+    }
+
+    .input-group {
+      margin-bottom: 12px;
+    }
+
+    .input-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 14px;
+      color: #ccc;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 14px;
+    }
+
+    .input-group input:focus {
+      outline: none;
+      border-color: #00d4ff;
+    }
+
+    .saved-params {
+      margin-top: 15px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .param-item {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 10px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      transition: all 0.2s;
+    }
+
+    .param-item:hover {
+      border-color: #00d4ff;
+    }
+
+    .param-name {
+      font-size: 13px;
+      color: #00d4ff;
+      margin-bottom: 3px;
+    }
+
+    .param-details {
+      font-size: 11px;
+      color: #888;
+    }
+
+    .colorbar {
+      display: flex;
+      height: 20px;
+      border-radius: 4px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+
+    .colorbar-segment {
+      flex: 1;
+    }
+
+    .colorbar-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #888;
+      margin-top: 5px;
+    }
+
+    .spc-status {
+      font-weight: bold;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .spc-status.normal {
+      color: #00ff88;
+      background: rgba(0, 255, 136, 0.2);
+    }
+
+    .spc-status.warning {
+      color: #ffaa00;
+      background: rgba(255, 170, 0, 0.2);
+    }
+
+    .spc-status.critical {
+      color: #ff4757;
+      background: rgba(255, 71, 87, 0.2);
+    }
+
+    .spc-status.warming {
+      color: #00d4ff;
+      background: rgba(0, 212, 255, 0.2);
+    }
+
+    @media (max-width: 1200px) {
+      .main-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>晶圆化学机械抛光平坦化模拟器</h1>
+    
+    <div class="main-layout">
+      <div class="canvas-section">
+        <div class="canvas-container">
+          <div class="canvas-wrapper">
+            <div class="canvas-title">晶圆表面形貌 (2D 俯视图)</div>
+            <canvas id="waferCanvas" width="600" height="600"></canvas>
+          </div>
+          
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">平均高度 (nm)</div>
+              <div class="stat-value" id="avgHeight">500.0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">高低差 (nm)</div>
+              <div class="stat-value" id="heightRange">200.0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">抛光均匀性</div>
+              <div class="stat-value" id="uniformity">95.5%</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">总去除率 (nm/s)</div>
+              <div class="stat-value" id="mrr">5.2</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">机械去除率 (nm/s)</div>
+              <div class="stat-value" id="mechanicalMrr">3.1</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">化学去除率 (nm/s)</div>
+              <div class="stat-value" id="chemicalMrr">2.1</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">平均图案密度</div>
+              <div class="stat-value" id="avgDensity">50.0%</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">抛光时间 (s)</div>
+              <div class="stat-value" id="polishTime">0.0</div>
+            </div>
+          </div>
+
+          <div class="canvas-wrapper">
+            <div class="canvas-title">高度分布剖面图</div>
+            <canvas id="profileCanvas" width="600" height="200"></canvas>
+            <div class="colorbar" id="colorbar"></div>
+            <div class="colorbar-labels">
+              <span>低</span>
+              <span>高</span>
+            </div>
+          </div>
+
+          <div class="canvas-wrapper">
+            <div class="canvas-title">接触压力分布</div>
+            <canvas id="pressureCanvas" width="600" height="300"></canvas>
+          </div>
+
+          <div class="canvas-wrapper">
+            <div class="canvas-title">异常区域检测</div>
+            <canvas id="anomalyCanvas" width="600" height="300"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-panel">
+        <div class="control-group">
+          <h3>工艺参数控制</h3>
+          
+          <div class="slider-group">
+            <div class="slider-label">
+            <span>下压力 (kPa)</span>
+            <span class="slider-value" id="pressureValue">5.0</span>
+            </div>
+            <input type="range" id="pressureSlider" min="1" max="15" step="0.5" value="5">
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>转速 (rpm)</span>
+              <span class="slider-value" id="speedValue">60</span>
+            </div>
+            <input type="range" id="speedSlider" min="10" max="200" step="5" value="60">
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Preston 系数 K</span>
+              <span class="slider-value" id="kValue">0.8</span>
+            </div>
+            <input type="range" id="kSlider" min="0.1" max="2" step="0.1" value="0.8">
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>抛光液浓度</span>
+              <span class="slider-value" id="slurryValue">1.00</span>
+            </div>
+            <input type="range" id="slurrySlider" min="0.1" max="2" step="0.05" value="1.0">
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>化学-机械比例</span>
+              <span class="slider-value" id="chemValue">40%</span>
+            </div>
+            <input type="range" id="chemSlider" min="0" max="0.8" step="0.05" value="0.4">
+          </div>
+
+          <div class="btn-group">
+            <button class="btn-primary" id="startBtn">开始抛光</button>
+            <button class="btn-secondary" id="pauseBtn">暂停</button>
+          </div>
+          <div class="btn-group">
+            <button class="btn-danger" id="resetBtn">重置</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <h3>参数保存</h3>
+          <div class="input-group">
+            <label>参数名称</label>
+            <input type="text" id="paramName" placeholder="输入参数组名称">
+          </div>
+          <button class="btn-primary" id="saveParamsBtn">保存当前参数</button>
+          
+          <div class="saved-params" id="savedParams">
+          </div>
+        </div>
+
+        <div class="control-group">
+          <h3>模拟信息</h3>
+          <div class="input-group">
+            <label>抛光时间: <span id="polishTime">0.0</span> s</label>
+          </div>
+          <div class="input-group">
+            <label>状态: <span id="simStatus">就绪</span></label>
+          </div>
+          <div class="input-group">
+            <label>抛光垫状态: <span id="padStatus">100%</span></label>
+            <div style="height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; margin-top: 5px; overflow: hidden;">
+              <div id="padProgress" style="height: 100%; width: 100%; background: linear-gradient(90deg, #00ff88, #00d4ff); transition: width 0.3s;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <h3>质量监控</h3>
+          <div class="input-group">
+            <label>异常点数量: <span id="anomalyCount">0</span></label>
+          </div>
+          <div class="input-group">
+            <label>严重异常: <span id="criticalCount">0</span></label>
+          </div>
+          <div class="input-group">
+            <label>SPC状态: <span id="spcStatus" class="spc-status">warming</span></label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="contact_mechanics.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
